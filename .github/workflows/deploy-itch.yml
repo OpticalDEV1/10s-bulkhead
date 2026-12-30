@@ -58,11 +58,11 @@ jobs:
       - name: Push dist/ to itch.io
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
-          ITCH_USER: ${{ secrets.ITCH_USER }}
-          ITCH_GAME: ${{ secrets.ITCH_GAME }}
+          ITCH_USER: ${{ secrets.ITCH_USER || 'opticaldev' }}
+          ITCH_GAME: ${{ secrets.ITCH_GAME || '10s-bulkhead' }}
         run: |
-          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_USER" ] || [ -z "$ITCH_GAME" ]; then
-            echo "ERROR: Configure BUTLER_API_KEY, ITCH_USER, and ITCH_GAME repository secrets first."
+          if [ -z "$BUTLER_API_KEY" ]; then
+            echo "ERROR: Configure BUTLER_API_KEY repository secret first."
             exit 1
           fi
           butler push dist "${ITCH_USER}/${ITCH_GAME}:${{ inputs.channel }}" --userversion "${{ inputs.user_version }}"
