@@ -32,11 +32,11 @@ export class SoundEngine {
   public unlock(): void {
     if (typeof window === 'undefined') return;
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
       try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
         this.ctx = new AudioCtx();
         this.noiseBuffer = this.createNoiseBuffer(this.ctx, 1.5);
       } catch {
@@ -44,7 +44,11 @@ export class SoundEngine {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
+      try {
+        void this.ctx.resume().catch(() => {});
+      } catch {
+        // Ignore autoplay policy rejections in sandboxed iframes
+      }
     }
   }
 

@@ -41,10 +41,14 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Verify relative asset paths for itch.io iframe
+      - name: Verify relative classic script bundle for itch.io iframe
         run: |
           if grep -qE '(src|href)="/' dist/index.html; then
             echo "ERROR: dist/index.html contains root-relative asset paths. Ensure vite.config.ts sets base: './'."
+            exit 1
+          fi
+          if grep -qiE 'type=["'"'"']module["'"'"']|crossorigin' dist/index.html; then
+            echo "ERROR: dist/index.html contains type=\"module\" or crossorigin attributes that can fail in sandboxed itch.io iframes."
             exit 1
           fi
 
