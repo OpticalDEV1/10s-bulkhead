@@ -1,0 +1,68 @@
+name: Deploy to itch.io (Manual Gate)
+
+# Strictly manual dispatch — pushing to main must NEVER auto-deploy to itch.io.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "itch.io butler channel (e.g. html5)"
+        required: true
+        default: "html5"
+        type: string
+      user_version:
+        description: "Optional version label passed to butler (e.g. 0.1.0)"
+        required: false
+        default: "0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    name: Build & Push HTML5 Bundle to itch.io
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify relative asset paths for itch.io iframe
+        run: |
+          if grep -qE '(src|href)="/' dist/index.html; then
+            echo "ERROR: dist/index.html contains root-relative asset paths. Ensure vite.config.ts sets base: './'."
+            exit 1
+          fi
+
+      - name: Install itch.io butler
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          echo "$PWD/butler" >> "$GITHUB_PATH"
+
+      - name: Push dist/ to itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_USER: ${{ secrets.ITCH_USER }}
+          ITCH_GAME: ${{ secrets.ITCH_GAME }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_USER" ] || [ -z "$ITCH_GAME" ]; then
+            echo "ERROR: Configure BUTLER_API_KEY, ITCH_USER, and ITCH_GAME repository secrets first."
+            exit 1
+          fi
+          butler push dist "${ITCH_USER}/${ITCH_GAME}:${{ inputs.channel }}" --userversion "${{ inputs.user_version }}"

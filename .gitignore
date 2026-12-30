@@ -1,0 +1,22 @@
+﻿# Dependencies
+node_modules/
+
+# Build & test outputs
+dist/
+coverage/
+
+# Packaging archives
+*.zip
+
+# Logs & local overrides
+*.log
+npm-debug.log*
+.env
+.env.*
+*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
